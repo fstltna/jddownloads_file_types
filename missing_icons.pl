@@ -10,7 +10,7 @@ use DBI;
 
 
 # No changes below here
-my $VERSION="1.2.0";
+my $VERSION="1.2.1";
 my $DB_Owner="";
 my $DB_Pswd="";
 my $DB_Name="";
@@ -103,10 +103,12 @@ while (my $row = $sth->fetchrow_hashref)
 
 	# Extension = text after the last "." in the file's own name
 	my ($BaseName) = $FileName =~ m{([^/]+)$};
-	my $Ext = ($BaseName =~ /\.([^.]+)$/) ? lc($1) : "";
-	if ($Ext eq "" || ! exists $IconTypes{$Ext})
+	# Files with no extension are fine - skip them
+	next if ($BaseName !~ /\.([^.]+)$/);
+	my $Ext = lc($1);
+	if (! exists $IconTypes{$Ext})
 	{
-		push @{ $NoIcon{$Ext eq "" ? "(no extension)" : $Ext} }, $FileName;
+		push @{ $NoIcon{$Ext} }, $FileName;
 	}
 }
 $sth->finish;
@@ -124,8 +126,9 @@ else
 	for my $Ext (sort keys %NoIcon)
 	{
 		my $Count = scalar @{ $NoIcon{$Ext} };
-		print "$Ext ($Count file" . ($Count == 1 ? "" : "s") . ")\n";
+		print "icon-$Ext.png needed ($Count file" . ($Count == 1 ? "" : "s") . ")\n";
 		print "\t$_\n" for sort @{ $NoIcon{$Ext} };
 	}
 }
 exit(0);
+
